@@ -2,20 +2,17 @@ package ru.yandex.praktikum;
 
 import io.qameta.allure.Step;
 import io.qameta.allure.junit4.DisplayName;
-import io.restassured.RestAssured;
 import io.restassured.response.Response;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
-import java.util.Map;
-
 import static io.restassured.RestAssured.given;
-import static org.hamcrest.CoreMatchers.equalTo;
-import static org.hamcrest.CoreMatchers.notNullValue;
-import static org.hamcrest.Matchers.emptyString;
-import static org.hamcrest.Matchers.not;
+import static org.apache.http.HttpStatus.*;
 import static org.junit.Assert.*;
+import static ru.yandex.praktikum.CourierApi.BASE_URI;
+import static ru.yandex.praktikum.CourierApi.COURIER_URI;
+
 
 /**
  * Тестовый класс для проверки функциональности авторизации курьеров.
@@ -23,36 +20,48 @@ import static org.junit.Assert.*;
  * Проверяет различные сценарии входа в систему: успешная авторизация,
  * ошибки при неверных данных, отсутствии обязательных полей.
  */
+@DisplayName("Тесты авторизации курьера")
 public class CourierLoginTest {
 
-    /** Имя курьера для тестовых данных */
+    /**
+     * Имя курьера для тестовых данных
+     */
     private static final String FIRST_NAME = "Иван";
 
-    /** Базовый URI тестового окружения */
-    private static final String BASE_URI = "https://qa-scooter.praktikum-services.ru";
-
-    /** Сообщение об ошибке при недостаточных данных для входа */
+    /**
+     * Сообщение об ошибке при недостаточных данных для входа
+     */
     private static final String INSUFFICIENT_DATA_MSG = "Недостаточно данных для входа";
 
-    /** Сообщение об ошибке при ненайденной учетной записи */
+    /**
+     * Сообщение об ошибке при ненайденной учетной записи
+     */
     private static final String ACCOUNT_NOT_FOUND_MSG = "Учетная запись не найдена";
 
-    /** Пароль для тестовых курьеров */
+    /**
+     * Пароль для тестовых курьеров
+     */
     private static final String TEST_PASSWORD = "11111";
 
-    /** Логин текущего тестового курьера */
+    /**
+     * Логин текущего тестового курьера
+     */
     private String currentTestLogin;
 
-    /** ID текущего тестового курьера для последующего удаления */
+    /**
+     * ID текущего тестового курьера для последующего удаления
+     */
     private String currentTestCourierId;
 
     /**
-     * Настройка тестового окружения перед каждым тестом.
-     * Устанавливает базовый URI для всех REST запросов.
+     * Создание тестового курьера перед всеми тестами
      */
     @Before
     public void setUp() {
-        RestAssured.baseURI = BASE_URI;
+        currentTestLogin = createLogin("LoginTest_");
+
+        // Создаем курьера один раз перед всеми тестами
+        CourierApi.createCourier(currentTestLogin, TEST_PASSWORD, FIRST_NAME);
     }
 
     /**
@@ -64,97 +73,14 @@ public class CourierLoginTest {
     public void tearDown() {
         if (currentTestLogin != null && currentTestCourierId == null) {
             try {
-                currentTestCourierId = getCourierId(currentTestLogin, TEST_PASSWORD);
+                currentTestCourierId = CourierApi.getCourierId(currentTestLogin, TEST_PASSWORD);
             } catch (Exception e) {
-                System.out.println("Не удалось получить ID для удаления: " + e.getMessage());
+                System.out.println("Курьер уже удален: " + e.getMessage());
                 return;
             }
         }
         if (currentTestCourierId != null) {
-            deleteCourier(currentTestCourierId);
-        }
-
-        currentTestLogin = null;
-        currentTestCourierId = null;
-    }
-
-    /**
-     * Создаёт курьера с указанными данными.
-     *
-     * @param login     логин курьера
-     * @param password  пароль курьера
-     * @param firstName имя курьера
-     * @return Response от сервера
-     */
-    @Step("Создание курьера")
-    private Response createCourier(String login, String password, String firstName) {
-        Map<String, String> courier = Map.of(
-                "login", login,
-                "password", password,
-                "firstName", firstName
-        );
-
-        return given()
-                .header("Content-type", "application/json")
-                .body(courier)
-                .when()
-                .post("/api/v1/courier");
-    }
-
-    /**
-     * Выполняет авторизацию курьера в системе.
-     *
-     * @param login логин курьера
-     * @param password пароль курьера
-     * @return Response объект с ответом сервера, содержащий ID курьера
-     */
-    @Step("Логин курьера")
-    private Response loginCourier(String login, String password) {
-        Map<String, String> credentials = Map.of(
-                "login", login,
-                "password", password
-        );
-
-        return given()
-                .header("Content-type", "application/json")
-                .body(credentials)
-                .when()
-                .post("/api/v1/courier/login");
-    }
-
-    /**
-     * Получает ID курьера по его логину и паролю.
-     *
-     * @param login    логин курьера
-     * @param password пароль курьера
-     * @return ID курьера в системе
-     */
-    @Step("Получение ID курьера через логин")
-    private String getCourierId(String login, String password) {
-        Response response = loginCourier(login, password)
-                .then()
-                .statusCode(200)
-                .extract().response();
-
-        return response.jsonPath().getString("id");
-    }
-
-    /**
-     * Удаляет курьера по его ID.
-     *
-     * @param id идентификатор курьера для удаления
-     */
-    @Step("Удаление курьера по ID")
-    private void deleteCourier(String id) {
-        if (id != null) {
-
-            given()
-                    .header("Content-type", "application/json")
-                    .when()
-                    .delete("/api/v1/courier/" + id)
-                    .then()
-                    .statusCode(200)
-                    .body("ok", equalTo(true));
+            CourierApi.deleteCourier(currentTestCourierId);
         }
     }
 
@@ -177,19 +103,14 @@ public class CourierLoginTest {
     @Test
     @DisplayName("Курьер может авторизоваться")
     public void testCourierCanLogin() {
-        currentTestLogin = createLogin("LoginTest_");
 
-        createCourier(currentTestLogin, TEST_PASSWORD, FIRST_NAME)
-                .then()
-                .statusCode(201);
+        Response response = CourierApi.loginCourier(currentTestLogin, TEST_PASSWORD);
 
-        loginCourier(currentTestLogin, TEST_PASSWORD)
-                .then()
-                .statusCode(200)
-                .body("id", notNullValue())
-                .body("id", not(emptyString()));
+        assertEquals(SC_OK, response.statusCode());
+        assertNotNull(response.path("id"));
+        assertFalse(response.path("id").toString().isEmpty());
 
-        currentTestCourierId = getCourierId(currentTestLogin, TEST_PASSWORD);
+        currentTestCourierId = CourierApi.getCourierId(currentTestLogin, TEST_PASSWORD);
     }
 
     /**
@@ -199,21 +120,14 @@ public class CourierLoginTest {
     @Test
     @DisplayName("Успешный запрос возвращает id")
     public void testSuccessfulLoginReturnsId() {
-        currentTestLogin = createLogin("IdTest_");
-        createCourier(currentTestLogin, TEST_PASSWORD, FIRST_NAME)
-                .then()
-                .statusCode(201);
 
-        Response loginResponse = loginCourier(currentTestLogin, TEST_PASSWORD)
-                .then()
-                .statusCode(200)
-                .extract().response();
-
+        Response loginResponse = CourierApi.loginCourier(currentTestLogin, TEST_PASSWORD);
         String courierId = loginResponse.jsonPath().getString("id");
 
         assertNotNull("ID не должен быть null", courierId);
         assertFalse("ID не должен быть пустым", courierId.isEmpty());
         assertTrue("ID должен содержать только цифры", courierId.matches("\\d+"));
+        assertEquals(SC_OK, loginResponse.statusCode());
 
         currentTestCourierId = courierId;
     }
@@ -225,17 +139,9 @@ public class CourierLoginTest {
     @Test
     @DisplayName("Ошибка при неправильном пароле")
     public void testLoginWithWrongPassword() {
-        currentTestLogin = createLogin("WrongPass_");
-        createCourier(currentTestLogin, TEST_PASSWORD, FIRST_NAME)
-                .then()
-                .statusCode(201);
+        Response response = CourierApi.loginCourier(currentTestLogin, "wrong_password");
 
-        loginCourier(currentTestLogin, "wrong_password")
-                .then()
-                .statusCode(404)
-                .body("message", equalTo(ACCOUNT_NOT_FOUND_MSG));
-
-        currentTestCourierId = getCourierId(currentTestLogin, TEST_PASSWORD);
+        obtainAsserts(response, SC_NOT_FOUND, ACCOUNT_NOT_FOUND_MSG);
     }
 
     /**
@@ -245,17 +151,9 @@ public class CourierLoginTest {
     @Test
     @DisplayName("Ошибка при неправильном логине")
     public void testLoginWithWrongLogin() {
-        currentTestLogin = createLogin("WrongLogin_");
-        createCourier(currentTestLogin, TEST_PASSWORD, FIRST_NAME)
-                .then()
-                .statusCode(201);
+        Response response = CourierApi.loginCourier("nonexistent_login", TEST_PASSWORD);
 
-        loginCourier("nonexistent_login", TEST_PASSWORD)
-                .then()
-                .statusCode(404)
-                .body("message", equalTo(ACCOUNT_NOT_FOUND_MSG));
-
-        currentTestCourierId = getCourierId(currentTestLogin, TEST_PASSWORD);
+        obtainAsserts(response, SC_NOT_FOUND, ACCOUNT_NOT_FOUND_MSG);
     }
 
     /**
@@ -265,19 +163,12 @@ public class CourierLoginTest {
     @Test
     @DisplayName("Ошибка при отсутствии логина")
     public void testLoginWithoutLogin() {
-        Map<String, String> credentials = Map.of(
-                "password", TEST_PASSWORD
-        );
+        CourierCredentials credentials = CourierCredentials.withPassword(TEST_PASSWORD);
+        Response response = sendCustomLoginRequest(credentials);
 
-        given()
-                .header("Content-type", "application/json")
-                .body(credentials)
-                .when()
-                .post("/api/v1/courier/login")
-                .then()
-                .statusCode(400) // ✅ Ожидаем 400 Bad Request
-                .body("message", equalTo(INSUFFICIENT_DATA_MSG));
+        obtainAsserts(response, SC_BAD_REQUEST, INSUFFICIENT_DATA_MSG);
     }
+
 
     /**
      * Тест авторизации без указания пароля.
@@ -287,21 +178,12 @@ public class CourierLoginTest {
     @DisplayName("Ошибка при отсутствии пароля")
     public void testLoginWithoutPassword() {
         String testLogin = createLogin("NoPassword_");
+        CourierCredentials credentials = CourierCredentials.withLogin(testLogin);
+        Response response = sendCustomLoginRequest(credentials);
 
-        Map<String, String> credentials = Map.of(
-                "login", testLogin
-        );
-
-        given()
-                .log().all()
-                .header("Content-type", "application/json")
-                .body(credentials)
-                .when()
-                .post("/api/v1/courier/login")
-                .then()
-                .statusCode(400)
-                .body("message", equalTo(INSUFFICIENT_DATA_MSG));
+        obtainAsserts(response, SC_BAD_REQUEST, INSUFFICIENT_DATA_MSG);
     }
+
 
     /**
      * Тест авторизации с пустым телом запроса.
@@ -310,18 +192,12 @@ public class CourierLoginTest {
     @Test
     @DisplayName("Ошибка при пустом теле запроса")
     public void testLoginWithEmptyBody() {
-        Map<String, String> credentials = Map.of();
+        CourierCredentials credentials = CourierCredentials.empty();
+        Response response = sendCustomLoginRequest(credentials);
 
-        given()
-                .log().all()
-                .header("Content-type", "application/json")
-                .body(credentials)
-                .when()
-                .post("/api/v1/courier/login")
-                .then()
-                .statusCode(400)
-                .body("message", equalTo(INSUFFICIENT_DATA_MSG));
+        obtainAsserts(response, SC_BAD_REQUEST, INSUFFICIENT_DATA_MSG);
     }
+
 
     /**
      * Тест авторизации несуществующего пользователя.
@@ -330,15 +206,38 @@ public class CourierLoginTest {
     @Test
     @DisplayName("Ошибка при несуществующем пользователе")
     public void testLoginWithNonExistentUser() {
-        loginCourier("nonexistent_user_12345", "any_password")
-                .then()
-                .statusCode(404)
-                .body("message", equalTo(ACCOUNT_NOT_FOUND_MSG));
+        Response response = CourierApi.loginCourier("nonexistent_user_12345", "any_password");
+
+        obtainAsserts(response, SC_NOT_FOUND, ACCOUNT_NOT_FOUND_MSG);
     }
 
+    /**
+     * Выполняет базовые проверки ответа сервера.
+     * Проверяет соответствие статус кода и сообщения ожидаемым значениям.
+     *
+     * @param response   ответ сервера для проверки
+     * @param statusCode ожидаемый HTTP статус код
+     * @param message    ожидаемое сообщение в теле ответа
+     */
+    private void obtainAsserts(Response response, int statusCode, String message) {
+        assertEquals(statusCode, response.statusCode());
+        assertNotNull(response.path("message"));
+        assertEquals(message, response.path("message"));
+    }
+
+    /**
+     * Отправляет кастомный запрос на авторизацию курьера
+     * Используется для тестов с нестандартными телами запросов
+     *
+     * @param credentials данные для авторизации
+     * @return Response от сервера
+     */
+    private Response sendCustomLoginRequest(CourierCredentials credentials) {
+        return given()
+                .baseUri(BASE_URI)
+                .header("Content-type", "application/json")
+                .body(credentials)
+                .when()
+                .post(COURIER_URI + "/login");
+    }
 }
-
-
-
-
-

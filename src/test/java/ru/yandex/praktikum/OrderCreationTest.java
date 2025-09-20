@@ -1,11 +1,7 @@
 package ru.yandex.praktikum;
 
-import io.qameta.allure.Step;
 import io.qameta.allure.junit4.DisplayName;
-import io.restassured.RestAssured;
 import io.restassured.response.Response;
-import org.junit.After;
-import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
@@ -13,11 +9,9 @@ import org.junit.runners.Parameterized;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
-import java.util.Map;
 
-import static io.restassured.RestAssured.given;
-import static org.hamcrest.CoreMatchers.instanceOf;
-import static org.hamcrest.CoreMatchers.notNullValue;
+import static org.apache.http.HttpStatus.SC_CREATED;
+import static org.junit.Assert.*;
 
 /**
  * Параметризованный тестовый класс для проверки создания заказов с различными цветами.
@@ -42,16 +36,15 @@ import static org.hamcrest.CoreMatchers.notNullValue;
 @RunWith(Parameterized.class)
 public class OrderCreationTest {
 
-    /** Базовый URI API сервиса для тестирования */
-    private static final String BASE_URI = "https://qa-scooter.praktikum-services.ru";
-
     /**
      * Список цветов для создания заказа в конкретном тестовом запуске.
      * Может содержать: "BLACK", "GREY", оба цвета или null
      */
     private final List<String> colors;
 
-    /** Название теста, которое будет отображаться в отчетах и консоли. */
+    /**
+     * Название теста, которое будет отображаться в отчетах и консоли.
+     */
     private final String testName;
 
     /**
@@ -63,15 +56,6 @@ public class OrderCreationTest {
     public OrderCreationTest(String testName, List<String> colors) {
         this.testName = testName;
         this.colors = colors;
-    }
-
-    /**
-     * Настройка тестового окружения перед каждым тестом.
-     * Устанавливает базовый URI для всех REST запросов.
-     */
-    @Before
-    public void setUp() {
-        RestAssured.baseURI = BASE_URI;
     }
 
     /**
@@ -91,47 +75,6 @@ public class OrderCreationTest {
     }
 
     /**
-     * Метод создает заказ с заданными цветами.
-     * Если цвета переданы, они добавляются в тело запроса.
-     *
-     * @param colors Список цветов для заказа (или null)
-     * @return Response от сервера после создания заказа
-     */
-    @Step("Создание заказа")
-    private Response createOrder(List<String> colors) {
-        Map<String, Object> order = Map.of(
-                "firstName", "Иван",
-                "lastName", "Иванов",
-                "address", "Большая Черкизовская улица, 26",
-                "metroStation", 2,
-                "phone", "+7 951 234 56 78",
-                "rentTime", 5,
-                "deliveryDate", "2025-09-18",
-                "comment", "Привезти после 17-00"
-        );
-
-        if (colors != null) {
-            order = Map.of(
-                    "firstName", "Иван",
-                    "lastName", "Иванов",
-                    "address", "Большая Черкизовская улица, 26",
-                    "metroStation", 2,
-                    "phone", "+7 951 234 56 78",
-                    "rentTime", 5,
-                    "deliveryDate", "2025-09-18",
-                    "comment", "Привезти после 17-00",
-                    "color", colors
-            );
-        }
-
-        return given()
-                .header("Content-type", "application/json")
-                .body(order)
-                .when()
-                .post("/api/v1/orders");
-    }
-
-    /**
      * Проверяет успешное создание заказа с различными комбинациями цветов.
      * Проверяет, что API возвращает корректный статус код и track number.
      *
@@ -140,11 +83,11 @@ public class OrderCreationTest {
     @Test
     @DisplayName("Создание заказа с разными цветами")
     public void testOrderCreationWithDifferentColors() {
-        createOrder(colors)
-                .then()
-                .statusCode(201)
-                .body("track", notNullValue())
-                .body("track", instanceOf(Number.class));
+        Response response = OrderApi.createOrder(colors);
+
+        assertEquals(SC_CREATED, response.statusCode());
+        assertNotNull(response.path("track"));
+        assertTrue(response.path("track") instanceof Number);
     }
 
 }
