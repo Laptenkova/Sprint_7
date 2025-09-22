@@ -1,7 +1,9 @@
-package ru.yandex.praktikum;
+package ru.yandex.praktikum.api;
 
 import io.qameta.allure.Step;
 import io.restassured.response.Response;
+import ru.yandex.praktikum.models.CourierCredentials;
+import ru.yandex.praktikum.models.Courier;
 
 import static io.restassured.RestAssured.given;
 import static org.apache.http.HttpStatus.SC_OK;

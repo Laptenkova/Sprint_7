@@ -1,4 +1,4 @@
-package ru.yandex.praktikum;
+package ru.yandex.praktikum.tests;
 
 import io.qameta.allure.junit4.DisplayName;
 import io.restassured.response.Response;
@@ -6,13 +6,15 @@ import org.junit.After;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
+import ru.yandex.praktikum.api.CourierApi;
+import ru.yandex.praktikum.models.Courier;
 
 import java.util.Arrays;
 import java.util.Collection;
 
 import static org.apache.http.HttpStatus.*;
 import static org.junit.Assert.*;
-import static ru.yandex.praktikum.CourierApi.*;
+import static ru.yandex.praktikum.api.CourierApi.*;
 
 /**
  * Тестовый класс для проверки функциональности создания курьеров

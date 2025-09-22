@@ -1,4 +1,4 @@
-package ru.yandex.praktikum;
+package ru.yandex.praktikum.tests;
 
 import io.qameta.allure.Step;
 import io.qameta.allure.junit4.DisplayName;
@@ -6,12 +6,14 @@ import io.restassured.response.Response;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
+import ru.yandex.praktikum.api.CourierApi;
+import ru.yandex.praktikum.models.CourierCredentials;
 
 import static io.restassured.RestAssured.given;
 import static org.apache.http.HttpStatus.*;
 import static org.junit.Assert.*;
-import static ru.yandex.praktikum.CourierApi.BASE_URI;
-import static ru.yandex.praktikum.CourierApi.COURIER_URI;
+import static ru.yandex.praktikum.api.CourierApi.BASE_URI;
+import static ru.yandex.praktikum.api.CourierApi.COURIER_URI;
 
 
 /**

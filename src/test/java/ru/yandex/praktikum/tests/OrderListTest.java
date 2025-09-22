@@ -1,8 +1,9 @@
-package ru.yandex.praktikum;
+package ru.yandex.praktikum.tests;
 
 import io.qameta.allure.junit4.DisplayName;
 import io.restassured.response.Response;
 import org.junit.Test;
+import ru.yandex.praktikum.api.OrderApi;
 
 import java.util.List;
 

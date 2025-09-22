@@ -1,4 +1,4 @@
-package ru.yandex.praktikum;
+package ru.yandex.praktikum.api;
 
 import io.qameta.allure.Step;
 import io.restassured.response.Response;

@@ -1,4 +1,4 @@
-package ru.yandex.praktikum;
+package ru.yandex.praktikum.models;
 
 /**
  * Модель данных курьера с основными полями: логин, пароль и имя.

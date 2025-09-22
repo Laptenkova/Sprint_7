@@ -1,10 +1,11 @@
-package ru.yandex.praktikum;
+package ru.yandex.praktikum.tests;
 
 import io.qameta.allure.junit4.DisplayName;
 import io.restassured.response.Response;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
+import ru.yandex.praktikum.api.OrderApi;
 
 import java.util.Arrays;
 import java.util.Collection;
